@@ -44,12 +44,14 @@ Sebelum menulis kode, pastikan project saat adalah edisi terbaru.
   **Perintahnya:**
 
     # 1. Pindah ke branch utama
+
     'git checkout finalisasi'
 
     # 2. Ambil semua data terbaru dari server
+
     'git pull origin finalisasi'
 
-    Sekarang, kodemu dijamin 100% update.
+    Sekarang, kode dijamin sudah yang terbaru.
 
 ### catatan 2: Membuka Halaman (project) Kosong (Membuat Branch Baru)
 
@@ -60,6 +62,7 @@ Kita tidak akan pernah menulis langsung di project utama. Kita akan menulis di "
   **Perintahnya:**
 
     # Buat branch baru dan langsung pindah ke dalamnya
+
     'git checkout -b <nama_branch_baru>'
 
     'git checkout -b feature/halaman-login'
@@ -74,12 +77,15 @@ Inilah saatnya bekerja. Buka VS Code, buat file, tulis kode, dan jalankan aplika
 
   **Perintahnya:**
     # 1. Untuk melihat file apa saja yang sudah kamu ubah (opsional tapi berguna)
+
     'git status'
 
     # 2. Pilih semua file yang ingin kamu masukkan ke checkpoint
+
     'git add .'
 
     # 3. Buat checkpoint dengan pesan yang jelas
+
     'git commit -m "feat: membuat struktur dasar UI halaman login"'
 
     Ulangi Langkah 3 ini setiap kali kamu menyelesaikan bagian kecil dari tugasmu.
@@ -93,14 +99,17 @@ Setelah kamu merasa progres sudah cukup dan siap untuk dibagikan, kirimkan ke Gi
   **Perintahnya:**
 
     # Untuk push pertama kali, gunakan -u agar terhubung otomatis
+
     'git push -u origin <branch>'
 
     'git push -u origin feature/halaman-login'
 
     # Untuk push berikutnya di branch yang sama, cukup:
+
     'git push'
 
     # untuk mengecek branch yang sedang digunakan
+
     'git branch'
 
 ### catatan 5: Mengajukan permintaan agar perbaikan di setujui (Membuat Pull Request)
@@ -125,12 +134,13 @@ Sangat normal jika temanmu memberikan masukan atau meminta perbaikan di PR-mu.
     2.  Buka kodemu, ganti warna tombolnya.
     3.  Simpan perubahan tersebut dengan *commit* baru:
 
-        git add .
-        git commit -m "fix: mengubah warna tombol login sesuai feedback"
+        'git add .'
+
+        'git commit -m "fix: mengubah warna tombol login sesuai feedback"'
 
     4.  *Push* lagi seperti biasa:
 
-        git push
+        'git push'
 
     5.  Maka Pull Request di GitHub akan otomatis ter-update dengan perubahan barumu.
 
@@ -147,11 +157,13 @@ Setelah perbaikan selesai, hapus branch sebelumnya sudah tidak diperlukan lagi.
   **Tujuan:** Menjaga daftar *branch* di komputermu tetap bersih dan rapi.
   **Perintahnya:**
 
-    # 1. Kembali ke buku cerita utama
-    git checkout finalisasi
+    # 1. Kembali ke project utama
 
-    # 2. Hapus kertas (branch) yang sudah tidak terpakai
-    git branch -d feature/halaman-login
+    'git checkout finalisasi'
+
+    # 2. Hapus (branch) yang sudah tidak terpakai
+    
+    'git branch -d feature/halaman-login'
 
 **Siklus Selesai\!** Untuk tugas berikutnya, ulangi lagi dari awal
 

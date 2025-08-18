@@ -76,6 +76,7 @@ Inilah saatnya bekerja. Buka VS Code, buat file, tulis kode, dan jalankan aplika
   **Tujuan:** Membuat "checkpoint" atau titik simpan agar kamu bisa kembali jika terjadi kesalahan. Lakukan *commit* sesering mungkin untuk setiap perubahan kecil yang berarti.
 
   **Perintahnya:**
+
     # 1. Untuk melihat file apa saja yang sudah kamu ubah (opsional tapi berguna)
 
     'git status'
@@ -130,19 +131,20 @@ Sangat normal jika temanmu memberikan masukan atau meminta perbaikan di PR-mu.
   **Skenario:** Temanmu berkomentar, "Tombolnya tolong ganti warna jadi biru."
 
   **Yang Harus Kamu Lakukan:**
-    1.  **Tidak perlu buat PR baru\!** Tetaplah bekerja di *branch*-mu (`feature/halaman-login`).
-    2.  Buka kodemu, ganti warna tombolnya.
-    3.  Simpan perubahan tersebut dengan *commit* baru:
+  
+    # 1.  **Tidak perlu buat PR baru\!** Tetaplah bekerja di *branch*-mu (`feature/halaman-login`).
+    # 2.  Buka kodemu, ganti warna tombolnya.
+    # 3.  Simpan perubahan tersebut dengan *commit* baru:
 
         'git add .'
 
         'git commit -m "fix: mengubah warna tombol login sesuai feedback"'
 
-    4.  *Push* lagi seperti biasa:
+    # 4.  *Push* lagi seperti biasa:
 
         'git push'
 
-    5.  Maka Pull Request di GitHub akan otomatis ter-update dengan perubahan barumu.
+    # 5.  Maka Pull Request di GitHub akan otomatis ter-update dengan perubahan barumu.
 
 ### catatan 7: Perubahan diterima\! (Proses Merge)
 

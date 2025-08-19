@@ -1,9 +1,10 @@
 // lib/main.dart
 
 import 'package:flutter/material.dart';
+import 'Dashboard/utama.dart'; // pastikan path sesuai
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'monitoring_page.dart'; // Impor halaman monitoring
+import 'monitoring_page.dart';
 
 Future<void> main() async {
   // Pastikan semua plugin siap sebelum menjalankan aplikasi
@@ -12,25 +13,25 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const MyApp());
+  runApp(const OvenAppMain());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class OvenAppMain extends StatelessWidget {
+  const OvenAppMain({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Monitoring Suhu IoT',
-      theme: ThemeData.dark(),
-      // Halaman pertama yang akan ditampilkan adalah HomePage
+      title: 'Oven Gula Aren',
+      theme: ThemeData(
+        primarySwatch: Colors.deepOrange,
+      ),
       home: const HomePage(),
+      debugShowCheckedModeBanner: false,
     );
   }
 }
 
-// Halaman utama yang berisi link/tombol ke halaman monitoring
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -38,34 +39,37 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Aplikasi Monitoring Oven'),
-        centerTitle: true,
+        title: const Text('Oven Gula Aren Home'),
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text(
-              'Selamat Datang!',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              'Selamat datang di Oven Gula Aren!',
+              style: TextStyle(fontSize: 20),
             ),
-            const SizedBox(height: 30),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.monitor_heart_outlined),
-              label: const Text('Buka Halaman Monitoring'),
-              style: ElevatedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-                textStyle: const TextStyle(fontSize: 16),
-              ),
+            const SizedBox(height: 20),
+            ElevatedButton(
               onPressed: () {
-                // Aksi untuk pindah ke halaman monitoring
+                // Navigasi ke dashboard Oven Gula Aren
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (context) => const MonitoringPage()),
+                  MaterialPageRoute(builder: (context) => const OvenDashboard()),
                 );
               },
+              child: const Text('Buka Dashboard Oven'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () {
+                // Navigasi ke halaman Monitoring
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const MonitoringPage()),
+                );
+              },
+              child: const Text('Buka Monitoring'),
             ),
           ],
         ),

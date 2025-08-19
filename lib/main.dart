@@ -1,7 +1,18 @@
+// lib/main.dart
+
 import 'package:flutter/material.dart';
 import 'Dashboard/utama.dart'; // pastikan path sesuai
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'monitoring_page.dart';
 
-void main() {
+Future<void> main() async {
+  // Pastikan semua plugin siap sebelum menjalankan aplikasi
+  WidgetsFlutterBinding.ensureInitialized();
+  // Inisialisasi Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const OvenAppMain());
 }
 
@@ -48,6 +59,17 @@ class HomePage extends StatelessWidget {
                 );
               },
               child: const Text('Buka Dashboard Oven'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () {
+                // Navigasi ke halaman Monitoring
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const MonitoringPage()),
+                );
+              },
+              child: const Text('Buka Monitoring'),
             ),
           ],
         ),

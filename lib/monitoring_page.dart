@@ -1,9 +1,9 @@
-// lib/monitoring_page.dart
-
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'dart:async';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 
-// Halaman untuk menampilkan data sensor secara real-time
 class MonitoringPage extends StatefulWidget {
   const MonitoringPage({super.key});
 
@@ -12,109 +12,413 @@ class MonitoringPage extends StatefulWidget {
 }
 
 class _MonitoringPageState extends State<MonitoringPage> {
-  final DatabaseReference _sensorRef =
-      FirebaseDatabase.instance.ref('Sensor-Data');
+  final DatabaseReference _sensorRef = FirebaseDatabase.instance.ref(
+    'Sensor-Data',
+  );
+
+  Timer? _countdownTimer;
+  bool _isRunning = false;
+  int _remainingSeconds = 0;
+  int _totalSeconds = 0;
+
+  double _suhu = 0.0;
+  double _kelembapan = 0.0;
+
+  final TextEditingController _minuteController = TextEditingController(
+    text: "1",
+  );
+
+  final List<FlSpot> _suhuHistory = [];
+  final List<FlSpot> _kelembapanHistory = [];
+  double _timeX = 0;
+
+  final List<String> _logs = [];
+  String _dateTimeNow = "";
+
+  @override
+  void initState() {
+    super.initState();
+    Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        _dateTimeNow = DateFormat(
+          "dd MMM yyyy • HH:mm:ss",
+        ).format(DateTime.now());
+      });
+    });
+  }
+
+  void _addLog(String message) {
+    setState(() {
+      final now = TimeOfDay.now();
+      _logs.insert(
+        0,
+        "[${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}] $message",
+      );
+    });
+  }
+
+  void _clearLogs() => setState(() => _logs.clear());
+
+  void _startTimer() {
+    if (_isRunning) return;
+    int minutes = int.tryParse(_minuteController.text) ?? 1;
+    _remainingSeconds = minutes * 60;
+    _totalSeconds = _remainingSeconds;
+
+    setState(() => _isRunning = true);
+    _addLog("Oven started ($minutes menit)");
+
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_remainingSeconds <= 0) {
+        _stopTimer();
+        _addLog("Oven stopped (timer habis)");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Timer selesai! Oven otomatis berhenti."),
+            backgroundColor: Colors.deepOrange,
+          ),
+        );
+      } else {
+        setState(() => _remainingSeconds--);
+      }
+    });
+  }
+
+  void _stopTimer() {
+    _countdownTimer?.cancel();
+    setState(() => _isRunning = false);
+    _addLog("Oven dihentikan manual");
+  }
+
+  void _resetTimer() {
+    _countdownTimer?.cancel();
+    setState(() {
+      _isRunning = false;
+      _remainingSeconds = 0;
+      _totalSeconds = 0;
+    });
+    _addLog("Timer direset");
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    _minuteController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    int minutes = _remainingSeconds ~/ 60;
+    int seconds = _remainingSeconds % 60;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+    double progress = _totalSeconds > 0 ? _remainingSeconds / _totalSeconds : 0;
+
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF2A2A2A), Color(0xFF1E1E1E)],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(20.0),
-                child: Text(
-                  'Monitoring Suhu OVEN',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+      backgroundColor: const Color(0xFF1E1E1E),
+      appBar: AppBar(
+        title: const Text("Monitoring Suhu & Kelembapan Oven Gula Semut"),
+        backgroundColor: const Color.fromARGB(250, 253, 101, 35),
+      ),
+      body: StreamBuilder(
+        stream: _sensorRef.onValue,
+        builder: (context, snapshot) {
+          if (snapshot.hasData && snapshot.data?.snapshot.value != null) {
+            final data = snapshot.data!.snapshot.value as Map<dynamic, dynamic>;
+            _suhu = double.tryParse(data['Suhu'].toString()) ?? 0.0;
+            _kelembapan = double.tryParse(data['Kelembapan'].toString()) ?? 0.0;
+
+            _timeX += 1;
+            if (_suhuHistory.length > 20) _suhuHistory.removeAt(0);
+            if (_kelembapanHistory.length > 20) _kelembapanHistory.removeAt(0);
+            _suhuHistory.add(FlSpot(_timeX, _suhu));
+            _kelembapanHistory.add(FlSpot(_timeX, _kelembapan));
+          }
+
+          return Padding(
+            padding: EdgeInsets.all(screenWidth * 0.04),
+            child: ListView(
+              children: [
+                // 🔹 Tanggal & Waktu
+                Center(
+                  child: Text(
+                    _dateTimeNow,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: Colors.white70,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: StreamBuilder(
-                  stream: _sensorRef.onValue,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(
-                          child: CircularProgressIndicator(color: Colors.white));
-                    }
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Text(
-                            'Gagal memuat data. Periksa Firebase Rules Anda.\n\nError: ${snapshot.error}',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.redAccent),
-                          ),
-                        ),
-                      );
-                    }
-                    if (!snapshot.hasData ||
-                        snapshot.data?.snapshot.value == null) {
-                      return const Center(
-                        child: Text(
-                          'Tidak ada data sensor.',
-                          style: TextStyle(fontSize: 18, color: Colors.white70),
-                        ),
-                      );
-                    }
+                SizedBox(height: screenHeight * 0.02),
 
-                    final data =
-                        snapshot.data!.snapshot.value as Map<dynamic, dynamic>;
-                    final double suhu =
-                        double.tryParse(data['Suhu'].toString()) ?? 0.0;
-                    final double kelembapan =
-                        double.tryParse(data['Kelembapan'].toString()) ?? 0.0;
-
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SensorGauge(
-                            value: suhu,
-                            title: 'Suhu',
-                            unit: '°C',
-                            icon: Icons.thermostat,
-                            primaryColor: Colors.orangeAccent,
-                            maxValue: 100,
-                          ),
-                          const SizedBox(height: 30),
-                          SensorGauge(
-                            value: kelembapan,
-                            title: 'Kelembapan',
-                            unit: '%',
-                            icon: Icons.water_drop_outlined,
-                            primaryColor: Colors.lightBlueAccent,
-                            maxValue: 100,
-                          ),
-                        ],
+                // 🔹 Sensor Gauge
+                Row(
+                  children: [
+                    Expanded(
+                      child: SensorGauge(
+                        value: _suhu,
+                        title: 'Suhu',
+                        unit: '°C',
+                        icon: Icons.thermostat,
+                        primaryColor: _suhu > 70
+                            ? Colors.redAccent
+                            : Colors.orangeAccent,
+                        maxValue: 100,
                       ),
-                    );
-                  },
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SensorGauge(
+                        value: _kelembapan,
+                        title: 'Kelembapan',
+                        unit: '%',
+                        icon: Icons.water_drop_outlined,
+                        primaryColor: _kelembapan > 80
+                            ? Colors.redAccent
+                            : Colors.lightBlueAccent,
+                        maxValue: 100,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-        ),
+                SizedBox(height: screenHeight * 0.025),
+
+                // 🔹 Countdown Timer (tengah)
+                Center(
+                  child: SizedBox(
+                    width: screenWidth * 0.30,
+                    height: screenWidth * 0.30,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 8,
+                          backgroundColor: Colors.white24,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            _isRunning ? Colors.deepOrange : Colors.grey,
+                          ),
+                        ),
+                        Center(
+                          child: Text(
+                            _isRunning
+                                ? "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}"
+                                : "00:00",
+                            style: const TextStyle(
+                              fontSize: 20,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: screenHeight * 0.02),
+
+                // 🔹 Input menit + Start/Stop/Reset
+                Card(
+                  color: const Color(0xFF2A2A2A),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.timer, color: Colors.deepOrange),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _minuteController,
+                            keyboardType: TextInputType.number,
+                            enabled: !_isRunning,
+                            decoration: const InputDecoration(
+                              hintText: "Masukkan menit",
+                              border: InputBorder.none,
+                              hintStyle: TextStyle(
+                                color: Color.fromARGB(212, 255, 255, 255),
+                              ),
+                            ),
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        ElevatedButton(
+                          onPressed: _isRunning ? _stopTimer : _startTimer,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color.fromARGB(
+                              179,
+                              63,
+                              244,
+                              63,
+                            ),
+                            foregroundColor: const Color.fromARGB(
+                              255,
+                              238,
+                              234,
+                              234,
+                            ),
+                          ),
+                          child: Text(_isRunning ? "Stop" : "Start"),
+                        ),
+                        const SizedBox(width: 6),
+                        ElevatedButton(
+                          onPressed: _resetTimer,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color.fromARGB(
+                              255,
+                              105,
+                              158,
+                              250,
+                            ),
+                            foregroundColor: const Color.fromARGB(
+                              255,
+                              238,
+                              234,
+                              234,
+                            ),
+                          ),
+                          child: const Text("Reset"),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: screenHeight * 0.025),
+
+                // 🔹 Grafik realtime
+                Card(
+                  color: const Color(0xFF2A2A2A),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                    ), // samakan padding dengan card lain
+                    child: SizedBox(
+                      height: screenHeight * 0.25,
+                      child: LineChart(
+                        LineChartData(
+                          backgroundColor: const Color(0xFF2A2A2A),
+                          gridData: FlGridData(
+                            show: true,
+                            drawVerticalLine: false,
+                          ),
+                          titlesData: FlTitlesData(
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(showTitles: true),
+                            ),
+                            leftTitles: AxisTitles(
+                              sideTitles: SideTitles(showTitles: true),
+                            ),
+                            rightTitles: AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
+                            ),
+                            topTitles: AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
+                            ),
+                          ),
+                          borderData: FlBorderData(
+                            show: true,
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          lineBarsData: [
+                            LineChartBarData(
+                              spots: List.of(_suhuHistory),
+                              isCurved: true,
+                              color: Colors.orangeAccent,
+                              barWidth: 3,
+                              dotData: FlDotData(show: false),
+                            ),
+                            LineChartBarData(
+                              spots: List.of(_kelembapanHistory),
+                              isCurved: true,
+                              color: Colors.lightBlueAccent,
+                              barWidth: 3,
+                              dotData: FlDotData(show: false),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: screenHeight * 0.025),
+
+                // 🔹 Log Aktivitas
+                Card(
+                  color: const Color(0xFF2A2A2A),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              "Log Aktivitas",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.deepOrange,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(
+                                Icons.delete,
+                                color: Colors.redAccent,
+                              ),
+                              onPressed: _clearLogs,
+                              tooltip: "Hapus Log",
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: screenHeight * 0.01),
+                        SizedBox(
+                          height: screenHeight * 0.2,
+                          child: _logs.isEmpty
+                              ? const Center(
+                                  child: Text(
+                                    "Belum ada log...",
+                                    style: TextStyle(color: Colors.white54),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  itemCount: _logs.length,
+                                  itemBuilder: (context, index) => Text(
+                                    _logs[index],
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-// Widget untuk tampilan gauge yang modern
+// ✅ Gauge Sensor
 class SensorGauge extends StatelessWidget {
   final double value;
   final String title;
@@ -135,71 +439,52 @@ class SensorGauge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    double percent = (value / maxValue).clamp(0.0, 1.0);
+
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFF333333),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            spreadRadius: 2,
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(15),
       ),
       child: Row(
         children: [
           SizedBox(
-            width: 100,
-            height: 100,
+            width: 70,
+            height: 70,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CircularProgressIndicator(
-                  value: value / maxValue,
-                  strokeWidth: 10,
-                  backgroundColor: Colors.white.withOpacity(0.1),
-                  valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: percent),
+                  duration: const Duration(milliseconds: 800),
+                  builder: (context, animatedValue, child) =>
+                      CircularProgressIndicator(
+                        value: animatedValue,
+                        strokeWidth: 6,
+                        backgroundColor: Colors.white.withOpacity(0.1),
+                        valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
+                      ),
                 ),
-                Center(
-                  child: Icon(
-                    icon,
-                    color: primaryColor,
-                    size: 40,
-                  ),
-                ),
+                Center(child: Icon(icon, color: primaryColor, size: 32)),
               ],
             ),
           ),
-          const SizedBox(width: 24),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white70,
-                  ),
+                  style: const TextStyle(fontSize: 14, color: Colors.white70),
                 ),
-                const SizedBox(height: 4),
                 Text(
-                  '${value.toStringAsFixed(1)}$unit',
+                  '${value.toStringAsFixed(1)} $unit',
                   style: TextStyle(
-                    fontSize: 40,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    shadows: [
-                      Shadow(
-                        blurRadius: 10.0,
-                        color: primaryColor.withOpacity(0.5),
-                        offset: const Offset(0, 0),
-                      ),
-                    ],
+                    color: primaryColor,
                   ),
                 ),
               ],

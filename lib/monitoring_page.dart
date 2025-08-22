@@ -13,7 +13,7 @@ class MonitoringPage extends StatefulWidget {
 
 class _MonitoringPageState extends State<MonitoringPage> {
   final DatabaseReference _sensorRef = FirebaseDatabase.instance.ref(
-    'Sensor-Data',
+    "Sensor-Data",
   );
 
   Timer? _countdownTimer;
@@ -66,15 +66,15 @@ class _MonitoringPageState extends State<MonitoringPage> {
     _totalSeconds = _remainingSeconds;
 
     setState(() => _isRunning = true);
-    _addLog("Oven started ($minutes menit)");
+    _addLog("Oven dimulai ($minutes menit)");
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_remainingSeconds <= 0) {
-        _stopTimer();
-        _addLog("Oven stopped (timer habis)");
+        _stopTimer(showLog: false);
+        _addLog("Oven berhenti (timer habis)");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Timer selesai! Oven otomatis berhenti."),
+            content: Text("⏰ Timer selesai! Oven otomatis berhenti."),
             backgroundColor: Colors.deepOrange,
           ),
         );
@@ -84,10 +84,10 @@ class _MonitoringPageState extends State<MonitoringPage> {
     });
   }
 
-  void _stopTimer() {
+  void _stopTimer({bool showLog = true}) {
     _countdownTimer?.cancel();
     setState(() => _isRunning = false);
-    _addLog("Oven dihentikan manual");
+    if (showLog) _addLog("Oven dihentikan manual");
   }
 
   void _resetTimer() {
@@ -119,12 +119,14 @@ class _MonitoringPageState extends State<MonitoringPage> {
       backgroundColor: const Color(0xFF1E1E1E),
       appBar: AppBar(
         title: const Text("Monitoring Suhu & Kelembapan Oven Gula Semut"),
-        backgroundColor: const Color.fromARGB(250, 253, 101, 35),
+        backgroundColor: const Color.fromARGB(255, 255, 86, 34),
       ),
       body: StreamBuilder(
         stream: _sensorRef.onValue,
         builder: (context, snapshot) {
-          if (snapshot.hasData && snapshot.data?.snapshot.value != null) {
+          if (snapshot.hasData &&
+              snapshot.data?.snapshot.value != null &&
+              snapshot.data!.snapshot.value is Map) {
             final data = snapshot.data!.snapshot.value as Map<dynamic, dynamic>;
             _suhu = double.tryParse(data['Suhu'].toString()) ?? 0.0;
             _kelembapan = double.tryParse(data['Kelembapan'].toString()) ?? 0.0;
@@ -145,8 +147,8 @@ class _MonitoringPageState extends State<MonitoringPage> {
                   child: Text(
                     _dateTimeNow,
                     style: const TextStyle(
-                      fontSize: 16,
-                      color: Colors.white70,
+                      fontSize: 18,
+                      color: Color.fromARGB(179, 255, 255, 255),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -164,11 +166,11 @@ class _MonitoringPageState extends State<MonitoringPage> {
                         icon: Icons.thermostat,
                         primaryColor: _suhu > 70
                             ? Colors.redAccent
-                            : Colors.orangeAccent,
+                            : const Color.fromARGB(255, 75, 240, 38),
                         maxValue: 100,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 15),
                     Expanded(
                       child: SensorGauge(
                         value: _kelembapan,
@@ -185,36 +187,45 @@ class _MonitoringPageState extends State<MonitoringPage> {
                 ),
                 SizedBox(height: screenHeight * 0.025),
 
-                // 🔹 Countdown Timer (tengah)
+                // 🔹 Countdown Timer
                 Center(
-                  child: SizedBox(
-                    width: screenWidth * 0.30,
-                    height: screenWidth * 0.30,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CircularProgressIndicator(
-                          value: progress,
-                          strokeWidth: 8,
-                          backgroundColor: Colors.white24,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            _isRunning ? Colors.deepOrange : Colors.grey,
-                          ),
-                        ),
-                        Center(
-                          child: Text(
-                            _isRunning
-                                ? "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}"
-                                : "00:00",
-                            style: const TextStyle(
-                              fontSize: 20,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      double size = constraints.biggest.shortestSide * 0.35;
+                      size = size.clamp(120.0, 250.0);
+
+                      return SizedBox(
+                        width: size,
+                        height: size,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CircularProgressIndicator(
+                              value: progress.clamp(0.0, 1.0),
+                              strokeWidth: 6,
+                              backgroundColor: Colors.white24,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                _isRunning ? Colors.deepOrange : Colors.grey,
+                              ),
                             ),
-                          ),
+                            Center(
+                              child: FittedBox(
+                                child: Text(
+                                  _isRunning
+                                      ? "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}"
+                                      : "00:00",
+                                  style: const TextStyle(
+                                    fontSize: 28,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ),
                 SizedBox(height: screenHeight * 0.02),
@@ -249,42 +260,28 @@ class _MonitoringPageState extends State<MonitoringPage> {
                             style: const TextStyle(color: Colors.white),
                           ),
                         ),
-                        ElevatedButton(
+                        ElevatedButton.icon(
                           onPressed: _isRunning ? _stopTimer : _startTimer,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color.fromARGB(
-                              179,
-                              63,
-                              244,
-                              63,
-                            ),
-                            foregroundColor: const Color.fromARGB(
-                              255,
-                              238,
-                              234,
-                              234,
-                            ),
+                            backgroundColor: _isRunning
+                                ? Colors.redAccent
+                                : const Color.fromARGB(179, 63, 244, 63),
+                            foregroundColor: Colors.white,
                           ),
-                          child: Text(_isRunning ? "Stop" : "Start"),
+                          icon: Icon(
+                            _isRunning ? Icons.stop : Icons.play_arrow,
+                          ),
+                          label: Text(_isRunning ? "Stop" : "Start"),
                         ),
                         const SizedBox(width: 6),
-                        ElevatedButton(
+                        ElevatedButton.icon(
                           onPressed: _resetTimer,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color.fromARGB(
-                              255,
-                              105,
-                              158,
-                              250,
-                            ),
-                            foregroundColor: const Color.fromARGB(
-                              255,
-                              238,
-                              234,
-                              234,
-                            ),
+                            backgroundColor: Colors.blueAccent,
+                            foregroundColor: Colors.white,
                           ),
-                          child: const Text("Reset"),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text("Reset"),
                         ),
                       ],
                     ),
@@ -294,14 +291,15 @@ class _MonitoringPageState extends State<MonitoringPage> {
 
                 // 🔹 Grafik realtime
                 Card(
-                  color: const Color(0xFF2A2A2A),
+                  color: const Color.fromARGB(94, 194, 194, 194),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                    ), // samakan padding dengan card lain
+                      vertical: 8,
+                    ),
                     child: SizedBox(
                       height: screenHeight * 0.25,
                       child: LineChart(
@@ -309,14 +307,35 @@ class _MonitoringPageState extends State<MonitoringPage> {
                           backgroundColor: const Color(0xFF2A2A2A),
                           gridData: FlGridData(
                             show: true,
-                            drawVerticalLine: false,
+                            drawVerticalLine: true,
+                            getDrawingHorizontalLine: (value) => FlLine(
+                              color: Colors.white.withOpacity(0.08),
+                              strokeWidth: 1,
+                            ),
+                            getDrawingVerticalLine: (value) => FlLine(
+                              color: Colors.white.withOpacity(0.08),
+                              strokeWidth: 1,
+                            ),
                           ),
                           titlesData: FlTitlesData(
                             bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(showTitles: true),
+                              sideTitles: SideTitles(showTitles: false),
                             ),
                             leftTitles: AxisTitles(
-                              sideTitles: SideTitles(showTitles: true),
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                reservedSize: 40,
+                                interval: 10,
+                                getTitlesWidget: (value, meta) {
+                                  return Text(
+                                    value.toInt().toString(),
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
                             rightTitles: AxisTitles(
                               sideTitles: SideTitles(showTitles: false),
@@ -327,22 +346,39 @@ class _MonitoringPageState extends State<MonitoringPage> {
                           ),
                           borderData: FlBorderData(
                             show: true,
-                            border: Border.all(color: Colors.white24),
+                            border: Border.all(color: Colors.white24, width: 1),
                           ),
                           lineBarsData: [
                             LineChartBarData(
-                              spots: List.of(_suhuHistory),
+                              spots: _suhuHistory
+                                  .map((e) => FlSpot(e.x, e.y))
+                                  .toList(),
                               isCurved: true,
-                              color: Colors.orangeAccent,
+                              color: const Color.fromARGB(255, 75, 240, 38),
                               barWidth: 3,
                               dotData: FlDotData(show: false),
+                              belowBarData: BarAreaData(
+                                show: true,
+                                color: const Color.fromARGB(
+                                  255,
+                                  75,
+                                  240,
+                                  38,
+                                ).withOpacity(0.1),
+                              ),
                             ),
                             LineChartBarData(
-                              spots: List.of(_kelembapanHistory),
+                              spots: _kelembapanHistory
+                                  .map((e) => FlSpot(e.x, e.y))
+                                  .toList(),
                               isCurved: true,
                               color: Colors.lightBlueAccent,
                               barWidth: 3,
                               dotData: FlDotData(show: false),
+                              belowBarData: BarAreaData(
+                                show: true,
+                                color: Colors.lightBlueAccent.withOpacity(0.1),
+                              ),
                             ),
                           ],
                         ),
@@ -418,8 +454,8 @@ class _MonitoringPageState extends State<MonitoringPage> {
   }
 }
 
-// ✅ Gauge Sensor
-class SensorGauge extends StatelessWidget {
+// 🔹 SensorGauge responsive angka + panah
+class SensorGauge extends StatefulWidget {
   final double value;
   final String title;
   final String unit;
@@ -438,56 +474,153 @@ class SensorGauge extends StatelessWidget {
   });
 
   @override
+  State<SensorGauge> createState() => _SensorGaugeState();
+}
+
+class _SensorGaugeState extends State<SensorGauge> {
+  double oldValue = 0;
+
+  @override
+  void didUpdateWidget(covariant SensorGauge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    oldValue = oldWidget.value;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    double percent = (value / maxValue).clamp(0.0, 1.0);
+    double percent = (widget.value / widget.maxValue).clamp(0.0, 1.0);
+    bool isUp = widget.value >= oldValue;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: const Color(0xFF333333),
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // 🔹 Gauge bulat
           SizedBox(
-            width: 70,
-            height: 70,
+            width: 75,
+            height: 75,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: percent),
                   duration: const Duration(milliseconds: 800),
+                  curve: Curves.easeOutCubic,
                   builder: (context, animatedValue, child) =>
                       CircularProgressIndicator(
                         value: animatedValue,
-                        strokeWidth: 6,
+                        strokeWidth: 7,
                         backgroundColor: Colors.white.withOpacity(0.1),
-                        valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          widget.primaryColor,
+                        ),
                       ),
                 ),
-                Center(child: Icon(icon, color: primaryColor, size: 32)),
+                Icon(
+                  widget.icon,
+                  color: widget.primaryColor.withOpacity(0.9),
+                  size: 28,
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
+
+          // 🔹 Responsive layout judul + angka
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontSize: 14, color: Colors.white70),
-                ),
-                Text(
-                  '${value.toStringAsFixed(1)} $unit',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: primaryColor,
-                  ),
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                bool isWide = constraints.maxWidth > 180;
+
+                Widget angka = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 500),
+                      transitionBuilder: (child, animation) {
+                        final offsetAnimation = Tween<Offset>(
+                          begin: isUp
+                              ? const Offset(0, 1)
+                              : const Offset(0, -1),
+                          end: Offset.zero,
+                        ).animate(animation);
+
+                        return SlideTransition(
+                          position: offsetAnimation,
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Text(
+                        '${widget.value.toStringAsFixed(1)} ${widget.unit}',
+                        key: ValueKey(widget.value.toStringAsFixed(1)),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: widget.primaryColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      isUp ? Icons.trending_up : Icons.trending_down,
+                      color: isUp ? Colors.greenAccent : Colors.redAccent,
+                      size: 18,
+                    ),
+                  ],
+                );
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    isWide
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                widget.title,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              angka,
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.title,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              angka,
+                            ],
+                          ),
+                    const SizedBox(height: 6),
+                    LinearProgressIndicator(
+                      value: percent,
+                      backgroundColor: Colors.white24,
+                      color: widget.primaryColor,
+                      minHeight: 4,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],

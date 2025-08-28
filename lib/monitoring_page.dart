@@ -155,36 +155,40 @@ class _MonitoringPageState extends State<MonitoringPage> {
                 ),
                 SizedBox(height: screenHeight * 0.02),
 
-                // 🔹 Sensor Gauge
-                Row(
+                // 🔹 Sensor Gauge (2 row)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
+                    // Card Suhu (baris 1)
+                    SizedBox(
+                      width: double.infinity,
                       child: SensorGauge(
                         value: _suhu,
                         title: 'Suhu',
                         unit: '°C',
                         icon: Icons.thermostat,
-                        primaryColor: _suhu > 70
-                            ? Colors.redAccent
-                            : const Color.fromARGB(255, 75, 240, 38),
+                        primaryColor:
+                            _suhu > 70 ? Colors.redAccent : const Color.fromARGB(255, 75, 240, 38),
                         maxValue: 100,
                       ),
                     ),
-                    const SizedBox(width: 15),
-                    Expanded(
+                    SizedBox(height: screenHeight * 0.015),
+
+                    // Card Kelembapan (baris 2)
+                    SizedBox(
+                      width: double.infinity,
                       child: SensorGauge(
                         value: _kelembapan,
                         title: 'Kelembapan',
                         unit: '%',
                         icon: Icons.water_drop_outlined,
-                        primaryColor: _kelembapan > 80
-                            ? Colors.redAccent
-                            : Colors.lightBlueAccent,
+                        primaryColor: _kelembapan > 80 ? Colors.redAccent : Colors.lightBlueAccent,
                         maxValue: 100,
                       ),
                     ),
                   ],
                 ),
+
                 SizedBox(height: screenHeight * 0.025),
 
                 // 🔹 Countdown Timer

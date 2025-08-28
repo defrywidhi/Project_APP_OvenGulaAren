@@ -12,17 +12,17 @@ void main() {
 
     // Verify home page content
     expect(find.text('Selamat datang di Oven Gula Aren!'), findsOneWidget);
-    expect(find.text('Buka Dashboard Oven'), findsOneWidget);
+    expect(find.text('Buka Monitoring'), findsOneWidget);
 
-    // Tap the "Buka Dashboard Oven" button
-    await tester.tap(find.text('Buka Dashboard Oven'));
+    // Tap the "Buka Monitoring" button
+    await tester.tap(find.text('Buka Monitoring'));
     await tester.pumpAndSettle(); // Tunggu navigasi selesai
 
-    // Verify that the dashboard screen appears
+    // Verify that the monitoring screen appears
     expect(find.textContaining('Status Oven'), findsOneWidget);
     expect(find.textContaining('Suhu'), findsOneWidget);
 
-    // Tap Start button on dashboard
+    // Tap Start button on monitoring
     final startButton = find.widgetWithText(ElevatedButton, 'Start');
     expect(startButton, findsOneWidget);
     await tester.tap(startButton);

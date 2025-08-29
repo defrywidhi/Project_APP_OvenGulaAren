@@ -24,6 +24,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
   double _suhu = 0.0;
   double _kelembapan = 0.0;
 
+  final TextEditingController _hourController = TextEditingController(
+    text: "0",
+  );
   final TextEditingController _minuteController = TextEditingController(
     text: "1",
   );
@@ -61,12 +64,13 @@ class _MonitoringPageState extends State<MonitoringPage> {
 
   void _startTimer() {
     if (_isRunning) return;
-    int minutes = int.tryParse(_minuteController.text) ?? 1;
-    _remainingSeconds = minutes * 60;
+    int hours = int.tryParse(_hourController.text) ?? 0;
+    int minutes = int.tryParse(_minuteController.text) ?? 0;
+    _remainingSeconds = (hours * 3600) + (minutes * 60);
     _totalSeconds = _remainingSeconds;
 
     setState(() => _isRunning = true);
-    _addLog("Oven dimulai ($minutes menit)");
+    _addLog("Oven dimulai ($hours jam $minutes menit)");
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_remainingSeconds <= 0) {
@@ -103,13 +107,16 @@ class _MonitoringPageState extends State<MonitoringPage> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _hourController.dispose();
     _minuteController.dispose();
     super.dispose();
   }
 
+  // icon widget
   @override
   Widget build(BuildContext context) {
-    int minutes = _remainingSeconds ~/ 60;
+    int hours = _remainingSeconds ~/ 3600;
+    int minutes = (_remainingSeconds % 3600) ~/ 60;
     int seconds = _remainingSeconds % 60;
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
@@ -167,8 +174,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
                         title: 'Suhu',
                         unit: '°C',
                         icon: Icons.thermostat,
-                        primaryColor:
-                            _suhu > 70 ? Colors.redAccent : const Color.fromARGB(255, 75, 240, 38),
+                        primaryColor: _suhu > 70
+                            ? Colors.redAccent
+                            : const Color.fromARGB(255, 75, 240, 38),
                         maxValue: 100,
                       ),
                     ),
@@ -182,7 +190,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
                         title: 'Kelembapan',
                         unit: '%',
                         icon: Icons.water_drop_outlined,
-                        primaryColor: _kelembapan > 80 ? Colors.redAccent : Colors.lightBlueAccent,
+                        primaryColor: _kelembapan > 80
+                            ? Colors.redAccent
+                            : Colors.lightBlueAccent,
                         maxValue: 100,
                       ),
                     ),
@@ -216,10 +226,10 @@ class _MonitoringPageState extends State<MonitoringPage> {
                               child: FittedBox(
                                 child: Text(
                                   _isRunning
-                                      ? "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}"
-                                      : "00:00",
+                                      ? "${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}"
+                                      : "00:00:00",
                                   style: const TextStyle(
-                                    fontSize: 28,
+                                    fontSize: 18,
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -234,7 +244,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
                 ),
                 SizedBox(height: screenHeight * 0.02),
 
-                // 🔹 Input menit + Start/Stop/Reset
+                // 🔹 Input jam, menit + Start/Stop/Reset
                 Card(
                   color: const Color(0xFF2A2A2A),
                   shape: RoundedRectangleBorder(
@@ -248,44 +258,97 @@ class _MonitoringPageState extends State<MonitoringPage> {
                     child: Row(
                       children: [
                         const Icon(Icons.timer, color: Colors.deepOrange),
-                        const SizedBox(width: 8),
-                        Expanded(
+                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: 38,
+                          child: TextField(
+                            controller: _hourController,
+                            keyboardType: TextInputType.number,
+                            enabled: !_isRunning,
+                            decoration: const InputDecoration(
+                              hintText: "Jam",
+                              border: InputBorder.none,
+                              hintStyle: TextStyle(
+                                color: Color.fromARGB(212, 255, 255, 255),
+                                fontSize: 12,
+                              ),
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(vertical: 8),
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          " : ",
+                          style: TextStyle(color: Colors.white, fontSize: 16),
+                        ),
+                        SizedBox(
+                          width: 38,
                           child: TextField(
                             controller: _minuteController,
                             keyboardType: TextInputType.number,
                             enabled: !_isRunning,
                             decoration: const InputDecoration(
-                              hintText: "Masukkan menit",
+                              hintText: "Menit",
                               border: InputBorder.none,
                               hintStyle: TextStyle(
                                 color: Color.fromARGB(212, 255, 255, 255),
+                                fontSize: 12,
                               ),
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(vertical: 8),
                             ),
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: _isRunning ? _stopTimer : _startTimer,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isRunning
-                                ? Colors.redAccent
-                                : const Color.fromARGB(179, 63, 244, 63),
-                            foregroundColor: Colors.white,
-                          ),
-                          icon: Icon(
-                            _isRunning ? Icons.stop : Icons.play_arrow,
-                          ),
-                          label: Text(_isRunning ? "Stop" : "Start"),
                         ),
                         const SizedBox(width: 6),
-                        ElevatedButton.icon(
-                          onPressed: _resetTimer,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blueAccent,
-                            foregroundColor: Colors.white,
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _isRunning ? _stopTimer : _startTimer,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _isRunning
+                                  ? Colors.redAccent
+                                  : const Color.fromARGB(179, 63, 244, 63),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 4,
+                              ),
+                            ),
+                            icon: Icon(
+                              _isRunning ? Icons.stop : Icons.play_arrow,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _isRunning ? "Stop" : "Start",
+                              style: const TextStyle(fontSize: 13),
+                            ),
                           ),
-                          icon: const Icon(Icons.refresh),
-                          label: const Text("Reset"),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _resetTimer,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blueAccent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 4,
+                              ),
+                            ),
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: const Text(
+                              "Reset",
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ),
                         ),
                       ],
                     ),

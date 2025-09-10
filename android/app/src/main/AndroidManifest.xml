@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="Oven Gula Aren Apps"
+        android:label="Semut Dry Tech"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -19,7 +19,7 @@ class OvenAppMain extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Oven Gula Aren',
+      title: 'Semut Dry Tech',
       theme: ThemeData(primarySwatch: Colors.deepOrange),
       home: const HomePage(),
       debugShowCheckedModeBanner: false,
@@ -41,8 +41,21 @@ class HomePage extends StatelessWidget {
             const Text(
               'Selamat datang di Semut Dry Tech!',
               style: TextStyle(fontSize: 20),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
+
+            // Tambahkan logo di sini
+            SizedBox(
+              height: 150,
+              child: Image.asset(
+                'assets/logo-apps-oven.png', // Pastikan path sesuai di pubspec.yaml
+                fit: BoxFit.contain,
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
             ElevatedButton(
               onPressed: () {
                 // Navigasi ke halaman Monitoring
@@ -53,6 +66,12 @@ class HomePage extends StatelessWidget {
                   ),
                 );
               },
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
               child: const Text('Buka Monitoring'),
             ),
           ],

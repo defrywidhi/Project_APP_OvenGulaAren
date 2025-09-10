@@ -11,7 +11,7 @@ void main() {
     await tester.pumpWidget(const OvenAppMain());
 
     // Verify home page content
-    expect(find.text('Selamat datang di Oven Gula Aren!'), findsOneWidget);
+    expect(find.text('Selamat datang di Semut Dry Tech!'), findsOneWidget);
     expect(find.text('Buka Monitoring'), findsOneWidget);
 
     // Tap the "Buka Monitoring" button

@@ -118,7 +118,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
       appBar: AppBar(
-        title: const Text("Monitoring Suhu & Kelembapan Oven Gula Semut"),
+        title: const Text("Monitoring Suhu & Kelembapan Semut Dry Tech"),
         backgroundColor: const Color.fromARGB(255, 255, 86, 34),
       ),
       body: StreamBuilder(

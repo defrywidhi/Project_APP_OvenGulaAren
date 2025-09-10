@@ -33,13 +33,13 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Oven Gula Aren Home')),
+      appBar: AppBar(title: const Text('Semut Dry Tech')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text(
-              'Selamat datang di Oven Gula Aren!',
+              'Selamat datang di Semut Dry Tech!',
               style: TextStyle(fontSize: 20),
             ),
             const SizedBox(height: 20),

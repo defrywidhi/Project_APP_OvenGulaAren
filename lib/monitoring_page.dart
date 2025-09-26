@@ -3,6 +3,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'dart:async';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
+import 'theme/app_colors.dart';
 
 class MonitoringPage extends StatefulWidget {
   const MonitoringPage({super.key});
@@ -24,6 +25,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
   double _suhu = 0.0;
   double _kelembapan = 0.0;
 
+  final TextEditingController _hourController = TextEditingController(
+    text: "0",
+  );
   final TextEditingController _minuteController = TextEditingController(
     text: "1",
   );
@@ -41,7 +45,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
     Timer.periodic(const Duration(seconds: 1), (timer) {
       setState(() {
         _dateTimeNow = DateFormat(
-          "dd MMM yyyy • HH:mm:ss",
+          "dd MMM yyyy | HH:mm:ss",
         ).format(DateTime.now());
       });
     });
@@ -61,21 +65,23 @@ class _MonitoringPageState extends State<MonitoringPage> {
 
   void _startTimer() {
     if (_isRunning) return;
-    int minutes = int.tryParse(_minuteController.text) ?? 1;
-    _remainingSeconds = minutes * 60;
+    int hours = int.tryParse(_hourController.text) ?? 0;
+    int minutes = int.tryParse(_minuteController.text) ?? 0;
+    _remainingSeconds = (hours * 3600) + (minutes * 60);
     _totalSeconds = _remainingSeconds;
 
     setState(() => _isRunning = true);
-    _addLog("Oven dimulai ($minutes menit)");
+    _addLog("Oven dimulai ($hours jam $minutes menit)");
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_remainingSeconds <= 0) {
         _stopTimer(showLog: false);
         _addLog("Oven berhenti (timer habis)");
+        final colorScheme = Theme.of(context).colorScheme;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("⏰ Timer selesai! Oven otomatis berhenti."),
-            backgroundColor: Colors.deepOrange,
+          SnackBar(
+            content: const Text('Timer selesai! Oven otomatis berhenti.'),
+            backgroundColor: colorScheme.primary,
           ),
         );
       } else {
@@ -103,23 +109,28 @@ class _MonitoringPageState extends State<MonitoringPage> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _hourController.dispose();
     _minuteController.dispose();
     super.dispose();
   }
 
+  // icon widget
   @override
   Widget build(BuildContext context) {
-    int minutes = _remainingSeconds ~/ 60;
+    int hours = _remainingSeconds ~/ 3600;
+    int minutes = (_remainingSeconds % 3600) ~/ 60;
     int seconds = _remainingSeconds % 60;
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     double progress = _totalSeconds > 0 ? _remainingSeconds / _totalSeconds : 0;
 
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: colorScheme.background,
       appBar: AppBar(
         title: const Text("Monitoring Suhu & Kelembapan Semut Dry Tech"),
-        backgroundColor: const Color.fromARGB(255, 255, 86, 34),
       ),
       body: StreamBuilder(
         stream: _sensorRef.onValue,
@@ -146,11 +157,16 @@ class _MonitoringPageState extends State<MonitoringPage> {
                 Center(
                   child: Text(
                     _dateTimeNow,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: Color.fromARGB(179, 255, 255, 255),
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style:
+                        textTheme.titleMedium?.copyWith(
+                          color: AppColors.textPrimary.withOpacity(0.75),
+                          fontWeight: FontWeight.w600,
+                        ) ??
+                        TextStyle(
+                          fontSize: 18,
+                          color: AppColors.textPrimary.withOpacity(0.75),
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                 ),
                 SizedBox(height: screenHeight * 0.02),
@@ -167,8 +183,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
                         title: 'Suhu',
                         unit: '°C',
                         icon: Icons.thermostat,
-                        primaryColor:
-                            _suhu > 70 ? Colors.redAccent : const Color.fromARGB(255, 75, 240, 38),
+                        primaryColor: _suhu > 70
+                            ? AppColors.error
+                            : AppColors.success,
                         maxValue: 100,
                       ),
                     ),
@@ -182,7 +199,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
                         title: 'Kelembapan',
                         unit: '%',
                         icon: Icons.water_drop_outlined,
-                        primaryColor: _kelembapan > 80 ? Colors.redAccent : Colors.lightBlueAccent,
+                        primaryColor: _kelembapan > 80
+                            ? AppColors.error
+                            : AppColors.secondary,
                         maxValue: 100,
                       ),
                     ),
@@ -207,20 +226,24 @@ class _MonitoringPageState extends State<MonitoringPage> {
                             CircularProgressIndicator(
                               value: progress.clamp(0.0, 1.0),
                               strokeWidth: 6,
-                              backgroundColor: Colors.white24,
+                              backgroundColor: AppColors.outline.withOpacity(
+                                0.35,
+                              ),
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                _isRunning ? Colors.deepOrange : Colors.grey,
+                                _isRunning
+                                    ? AppColors.primary
+                                    : AppColors.outline,
                               ),
                             ),
                             Center(
                               child: FittedBox(
                                 child: Text(
                                   _isRunning
-                                      ? "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}"
-                                      : "00:00",
+                                      ? "${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}"
+                                      : "00:00:00",
                                   style: const TextStyle(
-                                    fontSize: 28,
-                                    color: Colors.white,
+                                    fontSize: 18,
+                                    color: AppColors.textPrimary,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -234,9 +257,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
                 ),
                 SizedBox(height: screenHeight * 0.02),
 
-                // 🔹 Input menit + Start/Stop/Reset
+                // 🔹 Input jam, menit + Start/Stop/Reset
                 Card(
-                  color: const Color(0xFF2A2A2A),
+                  color: AppColors.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -247,45 +270,120 @@ class _MonitoringPageState extends State<MonitoringPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.timer, color: Colors.deepOrange),
-                        const SizedBox(width: 8),
-                        Expanded(
+                        const Icon(Icons.timer, color: AppColors.secondaryDark),
+                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: 38,
+                          child: TextField(
+                            controller: _hourController,
+                            keyboardType: TextInputType.number,
+                            enabled: !_isRunning,
+                            decoration: InputDecoration(
+                              hintText: 'Jam',
+                              border: InputBorder.none,
+                              hintStyle:
+                                  textTheme.bodySmall?.copyWith(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ) ??
+                                  TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                            ),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          ' : ',
+                          style:
+                              textTheme.titleMedium?.copyWith(
+                                color: AppColors.textPrimary,
+                                fontSize: 16,
+                              ) ??
+                              const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 16,
+                              ),
+                        ),
+                        SizedBox(
+                          width: 38,
                           child: TextField(
                             controller: _minuteController,
                             keyboardType: TextInputType.number,
                             enabled: !_isRunning,
-                            decoration: const InputDecoration(
-                              hintText: "Masukkan menit",
+                            decoration: InputDecoration(
+                              hintText: 'Menit',
                               border: InputBorder.none,
-                              hintStyle: TextStyle(
-                                color: Color.fromARGB(212, 255, 255, 255),
+                              hintStyle:
+                                  textTheme.bodySmall?.copyWith(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ) ??
+                                  TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
                               ),
                             ),
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: _isRunning ? _stopTimer : _startTimer,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isRunning
-                                ? Colors.redAccent
-                                : const Color.fromARGB(179, 63, 244, 63),
-                            foregroundColor: Colors.white,
-                          ),
-                          icon: Icon(
-                            _isRunning ? Icons.stop : Icons.play_arrow,
-                          ),
-                          label: Text(_isRunning ? "Stop" : "Start"),
                         ),
                         const SizedBox(width: 6),
-                        ElevatedButton.icon(
-                          onPressed: _resetTimer,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blueAccent,
-                            foregroundColor: Colors.white,
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _isRunning ? _stopTimer : _startTimer,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _isRunning
+                                  ? AppColors.primary
+                                  : AppColors.success.withOpacity(0.75),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 4,
+                              ),
+                            ),
+                            icon: Icon(
+                              _isRunning ? Icons.stop : Icons.play_arrow,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _isRunning ? "Stop" : "Start",
+                              style: const TextStyle(fontSize: 13),
+                            ),
                           ),
-                          icon: const Icon(Icons.refresh),
-                          label: const Text("Reset"),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _resetTimer,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color.fromARGB(255, 134, 135, 137),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 4,
+                              ),
+                            ),
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: const Text(
+                              "Reset",
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -295,7 +393,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
 
                 // 🔹 Grafik realtime
                 Card(
-                  color: const Color.fromARGB(94, 194, 194, 194),
+                  color: AppColors.surfaceElevated,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -308,16 +406,16 @@ class _MonitoringPageState extends State<MonitoringPage> {
                       height: screenHeight * 0.25,
                       child: LineChart(
                         LineChartData(
-                          backgroundColor: const Color(0xFF2A2A2A),
+                          backgroundColor: AppColors.surface,
                           gridData: FlGridData(
                             show: true,
                             drawVerticalLine: true,
                             getDrawingHorizontalLine: (value) => FlLine(
-                              color: Colors.white.withOpacity(0.08),
+                              color: AppColors.textPrimary.withOpacity(0.08),
                               strokeWidth: 1,
                             ),
                             getDrawingVerticalLine: (value) => FlLine(
-                              color: Colors.white.withOpacity(0.08),
+                              color: AppColors.textPrimary.withOpacity(0.08),
                               strokeWidth: 1,
                             ),
                           ),
@@ -334,7 +432,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
                                   return Text(
                                     value.toInt().toString(),
                                     style: const TextStyle(
-                                      color: Colors.white70,
+                                      color: AppColors.textSecondary,
                                       fontSize: 12,
                                     ),
                                   );
@@ -350,7 +448,10 @@ class _MonitoringPageState extends State<MonitoringPage> {
                           ),
                           borderData: FlBorderData(
                             show: true,
-                            border: Border.all(color: Colors.white24, width: 1),
+                            border: Border.all(
+                              color: AppColors.outline.withOpacity(0.35),
+                              width: 1,
+                            ),
                           ),
                           lineBarsData: [
                             LineChartBarData(
@@ -358,17 +459,12 @@ class _MonitoringPageState extends State<MonitoringPage> {
                                   .map((e) => FlSpot(e.x, e.y))
                                   .toList(),
                               isCurved: true,
-                              color: const Color.fromARGB(255, 75, 240, 38),
+                              color: AppColors.success,
                               barWidth: 3,
                               dotData: FlDotData(show: false),
                               belowBarData: BarAreaData(
                                 show: true,
-                                color: const Color.fromARGB(
-                                  255,
-                                  75,
-                                  240,
-                                  38,
-                                ).withOpacity(0.1),
+                                color: AppColors.success.withOpacity(0.12),
                               ),
                             ),
                             LineChartBarData(
@@ -376,12 +472,12 @@ class _MonitoringPageState extends State<MonitoringPage> {
                                   .map((e) => FlSpot(e.x, e.y))
                                   .toList(),
                               isCurved: true,
-                              color: Colors.lightBlueAccent,
+                              color: AppColors.secondary,
                               barWidth: 3,
                               dotData: FlDotData(show: false),
                               belowBarData: BarAreaData(
                                 show: true,
-                                color: Colors.lightBlueAccent.withOpacity(0.1),
+                                color: AppColors.secondary.withOpacity(0.1),
                               ),
                             ),
                           ],
@@ -394,7 +490,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
 
                 // 🔹 Log Aktivitas
                 Card(
-                  color: const Color(0xFF2A2A2A),
+                  color: AppColors.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -411,13 +507,13 @@ class _MonitoringPageState extends State<MonitoringPage> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.deepOrange,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             IconButton(
                               icon: const Icon(
                                 Icons.delete,
-                                color: Colors.redAccent,
+                                color: AppColors.error,
                               ),
                               onPressed: _clearLogs,
                               tooltip: "Hapus Log",
@@ -431,7 +527,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
                               ? const Center(
                                   child: Text(
                                     "Belum ada log...",
-                                    style: TextStyle(color: Colors.white54),
+                                    style: TextStyle(
+                                      color: AppColors.textMuted,
+                                    ),
                                   ),
                                 )
                               : ListView.builder(
@@ -439,7 +537,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
                                   itemBuilder: (context, index) => Text(
                                     _logs[index],
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                       fontSize: 14,
                                     ),
                                   ),
@@ -498,8 +596,19 @@ class _SensorGaugeState extends State<SensorGauge> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFF333333),
+        color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.outline.withOpacity(0.15),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.07),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -519,7 +628,7 @@ class _SensorGaugeState extends State<SensorGauge> {
                       CircularProgressIndicator(
                         value: animatedValue,
                         strokeWidth: 7,
-                        backgroundColor: Colors.white.withOpacity(0.1),
+                        backgroundColor: AppColors.textPrimary.withOpacity(0.1),
                         valueColor: AlwaysStoppedAnimation<Color>(
                           widget.primaryColor,
                         ),
@@ -575,7 +684,7 @@ class _SensorGaugeState extends State<SensorGauge> {
                     const SizedBox(width: 6),
                     Icon(
                       isUp ? Icons.trending_up : Icons.trending_down,
-                      color: isUp ? Colors.greenAccent : Colors.redAccent,
+                      color: isUp ? AppColors.success : AppColors.error,
                       size: 18,
                     ),
                   ],
@@ -592,7 +701,7 @@ class _SensorGaugeState extends State<SensorGauge> {
                                 widget.title,
                                 style: const TextStyle(
                                   fontSize: 16,
-                                  color: Colors.white70,
+                                  color: AppColors.textSecondary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -606,7 +715,7 @@ class _SensorGaugeState extends State<SensorGauge> {
                                 widget.title,
                                 style: const TextStyle(
                                   fontSize: 16,
-                                  color: Colors.white70,
+                                  color: AppColors.textSecondary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -617,7 +726,7 @@ class _SensorGaugeState extends State<SensorGauge> {
                     const SizedBox(height: 6),
                     LinearProgressIndicator(
                       value: percent,
-                      backgroundColor: Colors.white24,
+                      backgroundColor: AppColors.outline.withOpacity(0.35),
                       color: widget.primaryColor,
                       minHeight: 4,
                       borderRadius: BorderRadius.circular(4),
